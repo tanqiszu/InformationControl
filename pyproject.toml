@@ -3,9 +3,9 @@ requires = ["setuptools>=64"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "capacity-addnoise"
+name = "InformationControl"
 version = "0.1.0"
-description = "Capacity-calibrated Gaussian perturbations for PyTorch tensors"
+description = "Adding Gaussian perturbations for PyTorch tensors"
 readme = "README.md"
 dynamic = ["dependencies"]
 
