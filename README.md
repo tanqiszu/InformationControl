@@ -4,10 +4,8 @@ Capacity AddNoise is a PyTorch module for adding Gaussian noise to fixed-shape i
 
 ## Installation
 
-With Git installed, replace `YOUR_GITHUB_NAME` with the repository owner's username and run the following command. If the repository has a different name, update the URL to match.
-
 ```bash
-python -m pip install "git+https://github.com/YOUR_GITHUB_NAME/capacity-addnoise.git"
+python -m pip install "git+https://github.com/tanqiszu/InformationControl.git"
 ```
 
 To install from a downloaded ZIP, extract it and run this command in the directory containing `pyproject.toml`.
@@ -16,7 +14,7 @@ To install from a downloaded ZIP, extract it and run this command in the directo
 python -m pip install .
 ```
 
-The distribution name is `capacity-addnoise`. In Python, use `from AddNoise import AddNoise`.
+The distribution name is `InformationControl`. In Python, use `from AddNoise import AddNoise`.
 
 ## Quick start
 
@@ -84,3 +82,23 @@ The tests cover training-loop integration, the effect of the capacity target on 
 | `tests/test_addnoise.py` | Tests written with Python's `unittest` framework |
 | `requirements.txt` | Runtime dependencies |
 | `pyproject.toml` | Package metadata and build configuration |
+
+
+## Citation
+
+If you use InformationControl in your research, please cite the following paper.
+
+Qi Tan, Qi Li, Yi Zhao, Zhuotao Liu, Xiaobing Guo, and Ke Xu. "Defending Against Data Reconstruction Attacks in Federated Learning: An Information Theory Approach." In *33rd USENIX Security Symposium (USENIX Security 24)*, pp. 325-342, 2024. [USENIX proceedings](https://www.usenix.org/conference/usenixsecurity24/presentation/tan)
+
+```bibtex
+@inproceedings{tan2024defending,
+  author    = {Tan, Qi and Li, Qi and Zhao, Yi and Liu, Zhuotao and Guo, Xiaobing and Xu, Ke},
+  title     = {Defending Against Data Reconstruction Attacks in Federated Learning: An Information Theory Approach},
+  booktitle = {33rd USENIX Security Symposium (USENIX Security 24)},
+  year      = {2024},
+  pages     = {325--342},
+  publisher = {USENIX Association},
+  url       = {https://www.usenix.org/conference/usenixsecurity24/presentation/tan}
+}
+```
+
