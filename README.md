@@ -32,6 +32,61 @@ print(noisy_batch.shape)  # torch.Size([16, 4])
 
 In a training loop, initialize `noise` before the first epoch and pass `noise(inputs)` to your model. You can also call `noise.perturb(inputs)` directly. Both calls return a new tensor with the same shape, device, and floating-point dtype as the input. For GPU training, move the fitted module to the training device and dtype once, for example with `noise.to(device=device, dtype=torch.float32)`.
 
+## Train on CIFAR-10
+
+This example trains a small classifier for one epoch with the natural channel. Install the package as described above, then install `torchvision` for the dataset loader.
+
+```bash
+python -m pip install torchvision
+```
+
+```python
+import torch
+from torch import nn
+from torch.utils.data import DataLoader
+from torchvision.datasets import CIFAR10
+from torchvision.transforms import ToTensor
+
+from AddNoise import AddNoise
+
+device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+train_set = CIFAR10(root="./data", train=True, download=True, transform=ToTensor())
+loader = DataLoader(train_set, batch_size=64, shuffle=True)
+
+# Fit once on training images. The target is in nats per image.
+noise = AddNoise(train_set, channelcapacity=100.0, channel_category="natural")
+noise = noise.to(device=device, dtype=torch.float32)
+
+model = nn.Sequential(
+    nn.Conv2d(3, 32, kernel_size=3, padding=1),
+    nn.ReLU(),
+    nn.MaxPool2d(2),
+    nn.Flatten(),
+    nn.Linear(32 * 16 * 16, 10),
+).to(device)
+optimizer = torch.optim.Adam(model.parameters(), lr=0.001)
+criterion = nn.CrossEntropyLoss()
+
+model.train()
+for images, labels in loader:
+    images, labels = images.to(device), labels.to(device)
+    optimizer.zero_grad()
+    logits = model(noise(images))  # Fresh noise for each batch; shape [B, 3, 32, 32].
+    loss = criterion(logits, labels)
+    loss.backward()
+    optimizer.step()
+```
+
+Here `100.0` is an example capacity. Calibration uses all training images and forms a dense covariance matrix over 3,072 features. To try the personalized channel, replace the two lines that initialize and move `noise` with the following. Pixels in the selected patch receive four times the noise variance of the surrounding pixels.
+
+```python
+beta = torch.ones(3, 32, 32)
+beta[:, 20:27, 8:24] = 4.0
+noise = AddNoise(train_set, 100.0, "personalized", beta=beta).to(
+    device=device, dtype=torch.float32
+)
+```
+
 ## Channel selection
 
 | Channel | How noise is sampled |
