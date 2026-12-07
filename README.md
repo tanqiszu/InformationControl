@@ -1,6 +1,6 @@
-# Capacity AddNoise
+# InformationControl
 
-Capacity AddNoise is a PyTorch module for adding Gaussian noise to fixed-shape inputs such as feature vectors and images. Fit the module once on training data to set the noise scale for a target channel capacity. Then call it on each batch to draw fresh noise.
+InformationControl provides `AddNoise`, a PyTorch module that adds Gaussian noise to feature vectors and images. Fit the module once on training data to calibrate the noise scale for a target channel capacity, measured in nats per sample. Each call then draws fresh noise for the input batch.
 
 ## Installation
 
