@@ -1,0 +1,86 @@
+# Capacity AddNoise
+
+Capacity AddNoise is a PyTorch module for adding Gaussian noise to fixed-shape inputs such as feature vectors and images. Fit the module once on training data to set the noise scale for a target channel capacity. Then call it on each batch to draw fresh noise.
+
+## Installation
+
+With Git installed, replace `YOUR_GITHUB_NAME` with the repository owner's username and run the following command. If the repository has a different name, update the URL to match.
+
+```bash
+python -m pip install "git+https://github.com/YOUR_GITHUB_NAME/capacity-addnoise.git"
+```
+
+To install from a downloaded ZIP, extract it and run this command in the directory containing `pyproject.toml`.
+
+```bash
+python -m pip install .
+```
+
+The distribution name is `capacity-addnoise`. In Python, use `from AddNoise import AddNoise`.
+
+## Quick start
+
+```python
+import torch
+from AddNoise import AddNoise
+
+train_x = torch.randn(128, 4)  # 128 samples with four features each
+noise = AddNoise(train_x, channelcapacity=1.0, channel_category="white").float()
+
+batch = train_x[:16]
+noisy_batch = noise(batch)
+print(noisy_batch.shape)  # torch.Size([16, 4])
+```
+
+In a training loop, initialize `noise` before the first epoch and pass `noise(inputs)` to your model. You can also call `noise.perturb(inputs)` directly. Both calls return a new tensor with the same shape, device, and floating-point dtype as the input. For GPU training, move the fitted module to the training device and dtype once, for example with `noise.to(device=device, dtype=torch.float32)`.
+
+## Channel selection
+
+| Channel | How noise is sampled |
+| --- | --- |
+| `natural` | Draws independent noise with the same variance for each input feature. |
+| `white` | Draws noise in the eigenbasis of the empirical input covariance. Directions with greater input variance receive greater noise variance. The module rotates the noise back to the input coordinates before adding it. |
+| `personalized` | Draws independent noise in the input coordinates. Each feature's noise variance is proportional to its weight in `beta`. |
+
+For example, to give the fourth feature four times the noise **variance** of the first feature, use the training data and batch from the quick start above.
+
+```python
+weights = torch.tensor([1.0, 1.0, 1.0, 4.0])
+noise = AddNoise(train_x, 1.0, "personalized", beta=weights)
+noisy_batch = noise(batch)
+```
+
+## Parameters
+
+| Parameter | Description |
+| --- | --- |
+| `train_data` | A tensor of shape `(N, *sample_shape)`, a dataset, or a batched data loader. For an `(inputs, labels)` pair, only the inputs are used. Calibration requires at least two samples. |
+| `channelcapacity` | A positive, finite target in **nats per flattened sample**. The module uses the empirical training covariance to calibrate the noise scale. |
+| `channel_category` | One of `"natural"` (default), `"white"`, or `"personalized"`. |
+| `beta` | Required for `"personalized"`. Supply one positive, finite weight per feature, either in the original sample shape or in flattened feature order. Omit it for the other channels. |
+| `batch_size` | Calibration batch size. Defaults to 128. A supplied data loader uses its own batch size. |
+| `device` | Device used for calibration. Defaults to `"cpu"`. |
+
+Use the same preprocessing and feature order for calibration and training. For a flattened sample with `d` features, calibration stores a dense `d × d` covariance matrix. Memory use therefore grows quadratically with the number of features.
+
+## Example and tests
+
+From the repository root, install the project in editable mode, run one epoch of classification on synthetic data, and run the test suite.
+
+```bash
+python -m pip install -e .
+python examples/quickstart.py
+python -m unittest discover -s tests -v
+```
+
+The tests cover training-loop integration, the effect of the capacity target on noise scale, and the empirical covariance of noise sampled from all three channels.
+
+## Repository layout
+
+| Path | Contents |
+| --- | --- |
+| `src/AddNoise.py` | The PyTorch module and the legacy `InformationControl` interface |
+| `examples/quickstart.py` | A runnable training example |
+| `tests/test_addnoise.py` | Tests written with Python's `unittest` framework |
+| `requirements.txt` | Runtime dependencies |
+| `pyproject.toml` | Package metadata and build configuration |
