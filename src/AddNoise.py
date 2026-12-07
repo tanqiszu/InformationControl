@@ -116,12 +116,9 @@ class _Calibration:
         if self.diag_sig.max() == 0:
             return torch.zeros_like(weights)
 
-        # Preserve the two bounds of the original personalized controller.
-        # Recover all trailing-block regressions with one reverse Cholesky.
-        # The original construction uses eig's column order with diag_sig.
-        basis = torch.linalg.eig(self.covariance).eigenvectors.real
-        proxy = (basis * self.diag_sig) @ basis.T
-        factor, info = torch.linalg.cholesky_ex(proxy.flip((0, 1)))
+        # Compute the trailing-block regressions in the original feature basis.
+        # For singular covariance, the marginal bound alone is still valid.
+        factor, info = torch.linalg.cholesky_ex(self.covariance.flip((0, 1)))
         marginal = self.diag_sig / weights
         has_factor = info.item() == 0
         if has_factor:
