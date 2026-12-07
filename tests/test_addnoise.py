@@ -54,6 +54,37 @@ class TestAddNoise(unittest.TestCase):
                 loose = self.fit(channel, capacity=2.0)
                 self.assertTrue((tight.noise_std > loose.noise_std).all())
 
+    def test_personalized_capacity_bound(self):
+        # Both features have equal marginal variance but nonzero correlation.
+        # With unequal weights, the conditional bound is tighter at this target.
+        x = torch.tensor([[-2., -2.], [-1., 1.], [1., -1.], [2., 2.]],
+                         dtype=torch.float64)
+        beta = x.new_tensor([4., 1.])
+        target = 2.0
+        for samples in (x, torch.column_stack((x[:, 0], torch.zeros_like(x[:, 0])))):
+            with self.subTest(full_rank=bool(samples[:, 1].any())):
+                layer = AddNoise(samples, target, "personalized", beta=beta)
+                variance = layer.noise_std.square()
+                cov = torch.cov(samples.T)
+                exact = (torch.linalg.slogdet(cov + torch.diag(variance)).logabsdet
+                         - variance.log().sum()) / 2
+                self.assertLessEqual(exact.item(), target + 1e-12)
+                torch.testing.assert_close(variance / variance[1], beta / beta[1])
+
+                marginal = torch.log1p(cov.diag() / variance).sum() / 2
+                reference = marginal
+                if cov[1, 1] > 0:
+                    # Independent two-feature Schur complement calculation.
+                    slope = cov[0, 1] / cov[1, 1]
+                    residual = cov[0, 0] - slope * cov[0, 1]
+                    first = torch.log1p((residual + slope.square() * variance[1])
+                                        / variance[0])
+                    second = torch.log1p(cov[1, 1] / variance[1])
+                    conditional = (first + second) / 2
+                    self.assertLess(conditional.item(), marginal.item())
+                    reference = conditional
+                self.assertAlmostEqual(reference.item(), target, places=11)
+
     def test_sampled_noise_covariance(self):
         # 对全零输入采样，输出即为噪声，可直接估计各维方差和相关性。
         for channel in ("natural", "white", "personalized"):
